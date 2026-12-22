@@ -1,1 +1,35 @@
+name: Build iOS dylib
 
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check Xcode SDK
+        run: xcrun --sdk iphoneos --show-sdk-path
+
+      - name: Compile KeyAuth.dylib
+        run: |
+          xcrun -sdk iphoneos clang -dynamiclib \
+            -arch arm64 \
+            -miphoneos-version-min=13.0 \
+            -fobjc-arc \
+            -framework UIKit \
+            -framework Security \
+            KeyAuth.m -o KeyAuth.dylib
+
+          codesign -f -s - KeyAuth.dylib
+          file KeyAuth.dylib
+
+      - name: Upload dylib artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KeyAuth-dylib
+          path: KeyAuth.dylib
